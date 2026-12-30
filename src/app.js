@@ -320,5 +320,6 @@ if(S.spot){refresh();
 
 $('install').hidden=navigator.standalone||matchMedia('(display-mode: standalone)').matches||!/iPhone|iPad|iPod/.test(navigator.userAgent);
 // Keeps the app's files on the phone, and picks up a new version only if the screen has not been touched yet.
-if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;let used=false;for(const k of['pointerdown','keydown'])addEventListener(k,()=>used=true,{once:true});
-  navigator.serviceWorker.register('./sw.js');document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!used)location.reload()})}
+// Some places the page can be shown (a preview frame) do not allow this, and the app must still run there.
+try{if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;let used=false;for(const k of['pointerdown','keydown'])addEventListener(k,()=>used=true,{once:true});
+  navigator.serviceWorker.register('./sw.js');document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!used)location.reload()})}}catch(e){}

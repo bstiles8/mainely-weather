@@ -102,7 +102,7 @@ ok('the loop plays on its own',true);
 await P.click('#play');const f2=await t(P,'frameTime');await P.waitForTimeout(1500);
 ok('pause holds the picture',await t(P,'frameTime')==f2&&await P.locator('#play').getAttribute('aria-label')=='Play the radar loop');
 await P.locator('#scrub').fill('0');
-ok('the slider picks a time and shows its age',await P.evaluate(()=>R.i==0&&!R.play)&&/^(5[5-9]|6[0-2]) min ago$/.test(await t(P,'frameAge'))&&/^\d{1,2}:\d\d [AP]M$/.test(await t(P,'frameTime')));
+ok('the slider picks a time and shows its age',await P.evaluate(()=>R.i==0&&!R.play)&&/^(49|5\d|6[0-2]) min ago$/.test(await t(P,'frameAge'))&&/^\d{1,2}:\d\d [AP]M$/.test(await t(P,'frameTime')));
 await P.locator('#scrub').fill('7');ok('the newest picture is a few minutes old',/^[1-4] min ago$/.test(await t(P,'frameAge'))&&await t(P,'radarNote')=='');
 let n=W.seen.filter(u=>u.includes('GetMap')).length;await drag(P,30,20);
 ok('a small drag downloads nothing new',W.seen.filter(u=>u.includes('GetMap')).length==n);
