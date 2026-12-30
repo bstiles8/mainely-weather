@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Local Radar</title>
+<meta name="description" content="Live radar and the forecast for where you are, from the National Weather Service.">
+<meta name="theme-color" content="#0e1416">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.weather.gov https://opengeo.ncep.noaa.gov; img-src 'self' data: https://basemap.nationalmap.gov https://opengeo.ncep.noaa.gov; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./leaflet.css">
+<link rel="stylesheet" href="./style.css"></head>
+<body>
+<header>
+<div class="where"><h1 id="place">Local Radar</h1><p class="dim" id="updated" role="status"></p></div>
+<button type="button" class="round" id="refresh" aria-label="Get the latest weather" hidden></button>
+<button type="button" class="round" id="locate" aria-label="Use my location"></button>
+</header>
+<main>
+<p class="note" id="say" role="status" hidden></p>
+<section id="welcome" hidden>
+<h2>See the radar where you are.</h2>
+<button type="button" class="big" id="start">Use my location</button>
+<p class="dim">Or drag the map to your town, zoom in, and tap "Weather for this spot".</p>
+<p class="dim">Your location is rounded to about half a mile and sent to the National Weather Service for your forecast. The part of the map you look at is sent to NOAA and USGS to draw the radar and the map. Nothing goes anywhere else.</p>
+</section>
+<section id="now" hidden>
+<div class="temp"><span id="temp"></span><span id="nowIcon"></span></div>
+<p class="sky" id="sky"></p>
+<dl class="facts" id="facts"></dl>
+<p class="dim" id="nowSrc"></p>
+</section>
+<div id="alerts"></div>
+<section class="mapwrap">
+<div id="map" role="application" aria-label="Radar map"></div>
+<div id="cross" hidden></div>
+<button type="button" class="spot" id="spot" hidden>Weather for this spot</button>
+<div class="loop">
+<button type="button" class="round" id="play" aria-label="Pause the radar loop"></button>
+<div class="looptime"><b id="frameTime">Radar</b><span class="dim" id="frameAge">loading</span></div>
+<input type="range" id="scrub" min="0" max="0" value="0" step="1" aria-label="Radar time" disabled>
+</div>
+</section>
+<div class="legend" aria-hidden="true"><span>Light</span><i></i><span>Heavy</span></div>
+<p class="dim" id="radarNote" role="status"></p>
+<section id="hoursBox" hidden><h2>Next 12 hours</h2><div class="hours" id="hours" tabindex="0" role="list" aria-label="Next 12 hours"></div></section>
+<section id="daysBox" hidden><h2>The week</h2><div id="days"></div></section>
+<p class="dim" id="install" hidden>To keep this on your iPhone, tap Share, then Add to Home Screen, and open it from that icon.</p>
+<footer>
+<p>Forecast, conditions and warnings: National Weather Service. Radar: NOAA. Map: U.S. Geological Survey, National Geospatial Program.</p>
+<p>Radar runs a few minutes behind and can miss light snow far from a radar site. Follow official warnings. Check it while parked, not while driving.</p>
+</footer>
+</main>
+<script src="./leaflet.js"></script>
+<script src="./icons.js"></script>
+<script src="./app.js"></script>
+</body></html>
