@@ -64,7 +64,7 @@ function say(){const w=S.spot&&S.wx&&S.wx.key===keyOf(S.spot)?S.wx:null,s=[M.loc
 async function get(url,tries=2,ms=15000){
   if(typeof url!=='string'||!url.startsWith(API+'/'))throw Error('address');
   for(let n=1;;n++){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
-    try{const r=await fetch(url,{signal:c.signal});
+    try{const r=await fetch(url,{signal:c.signal,cache:'no-cache'});
       if(r.status===404)throw Object.assign(Error('none'),{none:true});
       if(!r.ok)throw Error(r.status);
       return await r.json()}
@@ -188,7 +188,7 @@ function render(){
     d.dataset.k=r.k;d.open=open.days.has(r.k);
     n.append(el('span','short',r.short));
     if(num(r.hi))hl.append(deg(r.hi));if(num(r.lo))hl.append(el('span','',deg(r.lo)));
-    hl.setAttribute('aria-label',[num(r.hi)?'high '+Math.round(r.hi):'',num(r.lo)?'low '+Math.round(r.lo):''].filter(Boolean).join(', '));
+    hl.setAttribute('role','img');hl.setAttribute('aria-label',[num(r.hi)?'high '+Math.round(r.hi):'',num(r.lo)?'low '+Math.round(r.lo):''].filter(Boolean).join(', '));
     s.insertAdjacentHTML('beforeend',icon(r.icon));s.append(n,hl);
     for(const x of r.snow)s.append(el('span','chip',x[0].toUpperCase()+x.slice(1)));
     for(const p of r.parts){const x=el('p');x.append(el('b','',(p===r.parts[0]?r.name:p.name)+': '),p.detail||p.short);m.append(x)}
@@ -208,7 +208,7 @@ function spotButton(){const c=map.getCenter(),far=!S.spot||(map.distance(c,[S.sp
 
 // R.set is the loop on screen and R.box the ground it covers; R.next is the one loading for a new map view (R.want).
 // The old one stays up until the new one has the frame being shown.
-const R={times:[],at:0,q:0,set:[],box:null,next:null,want:null,zoom:0,gen:0,i:0,hold:0,failed:false,play:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+const R={times:[],at:0,q:0,set:[],box:null,url:'',next:null,want:null,wantUrl:'',zoom:0,gen:0,i:0,hold:0,failed:false,play:!matchMedia('(prefers-reduced-motion: reduce)').matches};
 // NOAA lists the times it has pictures for, about every two minutes over two hours. Take eight of them, eight minutes apart.
 async function radarTimes(){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
@@ -217,26 +217,34 @@ async function radarTimes(){
     const all=(m?m[1]:'').split(',').map(s=>s.trim()).filter(s=>/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(s)&&!isNaN(Date.parse(s))).sort((a,b)=>Date.parse(a)-Date.parse(b));
     if(!all.length)throw Error('times');
     const last=Date.parse(all[all.length-1]),pick=[];
-    for(let k=7;k>=0;k--){const want=last-k*8*6e4;let best=all[0];for(const s of all)if(Math.abs(Date.parse(s)-want)<Math.abs(Date.parse(best)-want))best=s;if(!pick.includes(best))pick.push(best)}
+    // The older pictures sit on a fixed 8-minute clock, so each check downloads only the newest one.
+    const step=8*6e4,base=Math.floor((last-1)/step)*step;
+    for(let k=7;k>=0;k--){const want=k?base-(k-1)*step:last;let best=all[0];for(const s of all)if(Math.abs(Date.parse(s)-want)<Math.abs(Date.parse(best)-want))best=s;if(!pick.includes(best))pick.push(best)}
     return pick}
   finally{clearTimeout(t)}}
 // Only the newest check counts, so a slow old answer cannot undo a newer one.
 async function radarRefresh(){
   const q=++R.q;
   try{const times=await radarTimes();if(q!==R.q)return;R.at=Date.now();R.failed=false;
-    if(times.join()!==R.times.join()||(!R.next&&!R.set.some(f=>f.ready))){R.times=times;frames()}else showFrame()}
+    if(times.join()!==R.times.join()||(!R.next&&!R.set.some(f=>f.ready))){R.times=times;frames(true)}else showFrame()}
   catch(e){if(q!==R.q)return;R.failed=true;showFrame()}}
 // One picture per time, a bit bigger than the screen so small drags need no new download.
-function frames(){
+// same: only the times changed. If the view is still covered, the pictures already on the phone are kept and only new times are downloaded.
+function frames(same){
   const size=map.getSize();if(!size.x||!size.y||!R.times.length)return;
-  const gen=++R.gen,b=map.getBounds().pad(.3),sw=b.getSouthWest(),ne=b.getNorthEast(),z=map.getZoom(),a=map.project(sw,z),c=map.project(ne,z);
-  let w=c.x-a.x,h=a.y-c.y;const k=Math.min(1,1200/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
-  const A=L.CRS.EPSG3857.project(sw),C=L.CRS.EPSG3857.project(ne);
-  const url=`${WMS}?service=WMS&version=1.3.0&request=GetMap&layers=conus_bref_qcd&styles=&format=image%2Fpng8&transparent=true&crs=EPSG%3A3857&width=${w}&height=${h}&bbox=${A.x},${A.y},${C.x},${C.y}&time=`;
-  if(R.next)R.next.forEach(f=>f.ov.remove());
-  const set=R.next=R.times.map(t=>({t,ready:false,done:false,ov:L.imageOverlay(url+encodeURIComponent(t),b,{opacity:0,className:'radar',alt:''})}));
-  R.want=b;R.zoom=z;
-  for(const f of set){f.ov.on('load',()=>{f.ready=f.done=true;settle(gen)});f.ov.on('error',()=>{f.done=true;settle(gen)});f.ov.addTo(map)}
+  const z=map.getZoom(),keep=!!(same&&!R.next&&R.url&&R.box&&R.zoom===z&&R.box.contains(map.getBounds()));
+  let b=R.box,url=R.url;
+  if(!keep){b=map.getBounds().pad(.3);const sw=b.getSouthWest(),ne=b.getNorthEast(),a=map.project(sw,z),c=map.project(ne,z);
+    let w=c.x-a.x,h=a.y-c.y;const k=Math.min(1,1200/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);
+    const A=L.CRS.EPSG3857.project(sw),C=L.CRS.EPSG3857.project(ne);
+    url=`${WMS}?service=WMS&version=1.3.0&request=GetMap&layers=conus_bref_qcd&styles=&format=image%2Fpng8&transparent=true&crs=EPSG%3A3857&width=${w}&height=${h}&bbox=${A.x},${A.y},${C.x},${C.y}&time=`}
+  const gen=++R.gen,fresh=[];
+  if(R.next)R.next.forEach(f=>{if(!R.set.includes(f))f.ov.remove()});
+  const set=R.next=R.times.map(t=>{const old=keep&&R.set.find(f=>f.t===t&&f.ready);if(old)return old;
+    const f={t,ready:false,done:false,ov:L.imageOverlay(url+encodeURIComponent(t),b,{opacity:0,className:'radar',alt:''})};fresh.push(f);return f});
+  R.want=b;R.wantUrl=url;R.zoom=z;
+  for(const f of fresh){f.ov.on('load',()=>{f.ready=f.done=true;settle(gen)});f.ov.on('error',()=>{f.done=true;settle(gen)});f.ov.addTo(map)}
+  if(!fresh.length)return settle(gen);
   // A picture that has neither arrived nor failed after 20 seconds is counted as failed.
   setTimeout(()=>{if(gen!==R.gen)return;let late=false;for(const f of set)if(!f.done){f.ov.off();f.done=late=true}if(late)settle(gen)},20000);
   showFrame()}
@@ -244,7 +252,7 @@ function settle(gen){
   if(gen!==R.gen)return;
   const n=R.next;
   if(n){const first=!R.set.some(f=>f.ready),i=first?n.length-1:Math.min(R.i,n.length-1);
-    if(n[i].ready||n.every(f=>f.done)){R.set.forEach(f=>f.ov.remove());R.set=n;R.box=R.want;R.next=null;if(first)R.i=i}}
+    if(n[i].ready||n.every(f=>f.done)){R.set.forEach(f=>{if(!n.includes(f))f.ov.remove()});R.set=n;R.box=R.want;R.url=R.wantUrl;R.next=null;if(first)R.i=i}}
   showFrame()}
 const readyOf=s=>s.map((f,i)=>f.ready?i:-1).filter(i=>i>=0);
 function showFrame(){
@@ -259,7 +267,7 @@ function showFrame(){
   s.forEach((f,i)=>f.ov.setOpacity(i===R.i?.82:0));
   const t=Date.parse(s[R.i].t),min=Math.round((Date.now()-t)/6e4),newest=Date.parse(s[ready[ready.length-1]].t),covered=R.box&&R.box.contains(map.getBounds());
   $('frameTime').textContent=clock(t);$('frameAge').textContent=loading&&!covered?'loading this view':min<1?'just now':min+' min ago';sc.value=R.i;
-  sc.setAttribute('aria-valuetext',`${clock(t)}, ${min} minutes ago`);
+  sc.setAttribute('aria-valuetext',clock(t)+', '+(min<1?'just now':min===1?'1 minute ago':min+' minutes ago'));
   say(Date.now()-newest>25*6e4?`Radar is running behind. The newest picture is from ${when(newest)}.`:R.failed?'Radar could not update. Check your signal.':'')}
 function playButton(){$('play').innerHTML=icon(R.play?'pause':'play');$('play').setAttribute('aria-label',R.play?'Pause the radar loop':'Play the radar loop')}
 // Step through the pictures that loaded, resting on the newest before starting over.
@@ -288,7 +296,7 @@ function locate(quiet){const me=++locSeq;
     if(quiet&&(!S.spot||!S.spot.mine||map.distance([lat,lon],[S.spot.lat,S.spot.lon])<1500))return;
     setSpot(lat,lon,true,!quiet||!moved)},
   e=>{if(me!==locSeq)return;$('locate').classList.remove('busy');if(quiet)return;
-    msg('loc',e.code===1?'Location is turned off for this app. Turn it on in your phone settings, or '+DRAG:'Could not find your location. Try again near a window, or '+DRAG)},
+    msg('loc',e.code===1?'Your phone is not sharing its location with this page. '+(/iPhone|iPad|iPod/.test(navigator.userAgent)?'On an iPhone, open Settings, then Privacy & Security, then Location Services, and make sure it is on and allowed for Safari.':'Allow location for this page in your browser settings.')+' Then tap the location button again. Or '+DRAG:'Could not find your location. Try again near a window, or '+DRAG)},
   {enableHighAccuracy:false,timeout:15000,maximumAge:quiet?6e5:6e4})}
 
 // ---------- buttons and timers ----------
@@ -313,4 +321,4 @@ if(S.spot){refresh();
 $('install').hidden=navigator.standalone||matchMedia('(display-mode: standalone)').matches||!/iPhone|iPad|iPod/.test(navigator.userAgent);
 // Keeps the app's files on the phone, and picks up a new version only if the screen has not been touched yet.
 if('serviceWorker' in navigator){const had=navigator.serviceWorker.controller;let used=false;for(const k of['pointerdown','keydown'])addEventListener(k,()=>used=true,{once:true});
-  navigator.serviceWorker.register('./sw.js');navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!used)location.reload()})}
+  navigator.serviceWorker.register('./sw.js');document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!used)location.reload()})}

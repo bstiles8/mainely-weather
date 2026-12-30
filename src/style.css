@@ -56,6 +56,9 @@ button:active{transform:scale(.97)}
 #cross{position:absolute;left:50%;top:calc((100% - 72px)/2);width:34px;height:34px;margin:-17px 0 0 -17px;z-index:2;pointer-events:none;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 2px #000)}
 .spot{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;min-height:52px;padding:0 20px;border-radius:26px;background:var(--sea);color:var(--on);font-weight:800;white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.5)}
 .spot:active{transform:translateX(-50%) scale(.97)}
+/* On the narrowest phones the button sits to the left so it cannot cover the zoom buttons. */
+@media (max-width:359px){.spot{left:12px;transform:none;padding:0 14px}.spot:active{transform:scale(.97)}}
+@media (orientation:landscape) and (max-height:500px){#map{min-height:0;height:70vh}}
 .loop{display:flex;align-items:center;gap:12px;min-height:72px;padding:10px 12px;background:var(--panel)}
 .loop .round{background:var(--sea);color:var(--on)}
 .looptime{min-width:86px;display:flex;flex-direction:column;line-height:1.2}

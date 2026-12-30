@@ -16,7 +16,7 @@ The forecast covers the United States. The radar covers the lower 48 states. The
 
 ## What leaves the phone
 
-Your location, rounded to two decimals (about half a mile), goes to the National Weather Service to get the forecast. The part of the map you look at goes to NOAA and USGS to get the pictures. Nothing goes anywhere else, and the page is set to refuse other connections. The last forecast and your spot are kept in the browser on the phone so the app can open with no signal.
+Your location, rounded to two decimals (about half a mile), goes to the National Weather Service to get the forecast. The part of the map you look at goes to NOAA and USGS to get the pictures. The app's own files load from GitHub Pages. Nothing else is sent, and the page is set to refuse other connections. The last forecast and your spot are kept in the browser on the phone so the app can open with no signal.
 
 ## Build
 

@@ -7,7 +7,7 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
 const iso=ms=>new Date(ms).toISOString(),H=36e5,q=(v,u='wmoUnit:degC')=>({unitCode:u,value:v});
 // One made-up weather service. `net` switches say which parts are down; `seen` lists every address the page asked for.
 function world(){
-  const net={points:true,hourly:true,forecast:true,alerts:true,obs:true,radar:true,pictures:true,all:true,obsAge:0.5,slow:0},seen=[];
+  const net={points:true,hourly:true,forecast:true,alerts:true,obs:true,radar:true,pictures:true,all:true,obsAge:0.5,slow:0,newer:0},seen=[];
   const json=(r,b,s=200)=>r.fulfill({status:s,contentType:'application/geo+json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify(b)});
   const handle=async r=>{const u=new URL(r.request().url()),p=u.pathname,now=Date.now(),h0=Math.floor(now/H)*H;seen.push(u.href);
     if(!net.all)return r.abort();
@@ -15,7 +15,7 @@ function world(){
     if(u.host==='basemap.nationalmap.gov')return r.fulfill({status:200,contentType:'image/png',body:PNG});
     if(u.host==='opengeo.ncep.noaa.gov'){
       if(!net.radar)return r.abort();
-      if(/GetCapabilities/.test(u.search)){const t=[];for(let i=59;i>=0;i--)t.push(iso(now-2*6e4-i*12e4).replace(/\.\d+Z/,'.000Z'));
+      if(/GetCapabilities/.test(u.search)){const t=[];const top=Math.floor(now/12e4)*12e4-12e4+net.newer*12e4;for(let i=59;i>=0;i--)t.push(iso(top-i*12e4).replace(/\.\d+Z/,'.000Z'));
         return r.fulfill({status:200,contentType:'text/xml',headers:{'access-control-allow-origin':'*'},body:`<WMS_Capabilities><Layer><Dimension name="time" default="x" units="ISO8601">${t.join(',')}</Dimension></Layer></WMS_Capabilities>`})}
       return net.pictures?r.fulfill({status:200,contentType:'image/png',body:PNG}):r.abort()}
     if(u.host!=='api.weather.gov')return r.abort();
@@ -92,7 +92,7 @@ await over(P,'with the forecast at 375');await snap(P);
 
 // Radar loop
 await radar(P);
-ok('eight radar pictures about an hour back',await P.evaluate(()=>R.set.length==8&&R.set.every(f=>f.ready)&&Math.abs((Date.parse(R.set[7].t)-Date.parse(R.set[0].t))/6e4-56)<=2));
+ok('eight radar pictures about an hour back',await P.evaluate(()=>R.set.length==8&&R.set.every(f=>f.ready)&&(Date.parse(R.set[7].t)-Date.parse(R.set[0].t))/6e4>=48&&(Date.parse(R.set[7].t)-Date.parse(R.set[0].t))/6e4<=56));
 const maps=W.seen.filter(u=>u.includes('GetMap')),m0=new URL(maps[maps.length-1]).searchParams,bb=m0.get('bbox').split(',').map(Number);
 ok('each picture is asked for by place, size and time',m0.get('layers')=='conus_bref_qcd'&&m0.get('crs')=='EPSG:3857'&&+m0.get('width')>300&&+m0.get('width')<=1200&&+m0.get('height')>300&&bb.length==4&&bb[0]<bb[2]&&bb[1]<bb[3]&&!isNaN(Date.parse(m0.get('time'))));
 ok('the picture has the same shape as the ground it covers',Math.abs((bb[2]-bb[0])/(bb[3]-bb[1])-m0.get('width')/m0.get('height'))<.01);
@@ -106,6 +106,12 @@ ok('the slider picks a time and shows its age',await P.evaluate(()=>R.i==0&&!R.p
 await P.locator('#scrub').fill('7');ok('the newest picture is a few minutes old',/^[1-4] min ago$/.test(await t(P,'frameAge'))&&await t(P,'radarNote')=='');
 let n=W.seen.filter(u=>u.includes('GetMap')).length;await drag(P,30,20);
 ok('a small drag downloads nothing new',W.seen.filter(u=>u.includes('GetMap')).length==n);
+// NOAA adds a picture every couple of minutes. The older ones stay on a fixed clock, so only the new one is downloaded.
+W.net.newer=1;n=W.seen.filter(u=>u.includes('GetMap')).length;const was=await P.evaluate(()=>R.times.join());
+await P.evaluate(()=>radarRefresh());await P.waitForFunction(w=>R.times.join()!==w&&!R.next&&R.set.every(f=>f.done),was);
+{const got=W.seen.filter(u=>u.includes('GetMap')).length-n,kept=await P.evaluate(w=>R.times.filter(t=>w.split(',').includes(t)).length,was);
+ok('a newer radar picture downloads one or two pictures, not all eight: '+got+' new, '+kept+' kept',got>=1&&got<=2&&kept>=6&&await P.evaluate(()=>R.set.length==8&&R.set.every(f=>f.ready)))}
+W.net.newer=0;n=W.seen.filter(u=>u.includes('GetMap')).length;
 await P.click('.leaflet-control-zoom-in');await P.waitForTimeout(1200);await radar(P);
 ok('zooming in gets pictures for the new view and drops the old ones',W.seen.filter(u=>u.includes('GetMap')).length==n+8&&await P.evaluate(()=>document.querySelectorAll('img.radar').length==8&&R.i==7));
 
@@ -141,12 +147,18 @@ W.net.pictures=true;await P.close();await C.close();
 
 // Location refused
 ({C,W}=await fresh());P=await tab(C);await P.click('#start');await P.waitForFunction(()=>document.getElementById('say').textContent!='');
-ok('refused location is explained with another way in',/^(Location is turned off for this app|Could not find your location)/.test(await t(P,'say'))&&(await t(P,'say')).endsWith('drag the map to your town, zoom in, and tap "Weather for this spot".')&&await P.locator('#welcome').isVisible());
+ok('refused location is explained with another way in',/^(Your phone is not sharing its location with this page|Could not find your location)/.test(await t(P,'say'))&&(await t(P,'say')).endsWith('drag the map to your town, zoom in, and tap "Weather for this spot".')&&await P.locator('#welcome').isVisible());
 await drag(P,-40,0);ok('zoomed far out there is no spot button',await P.locator('#spot').isHidden());
 await P.evaluate(()=>map.setView([45.5,-73.6],7,{animate:false}));await drag(P,12,12);await P.click('#spot');await P.waitForFunction(()=>document.getElementById('say').textContent.includes('no forecast'));
 ok('a spot outside the country says there is no forecast there',await t(P,'say')=='The National Weather Service has no forecast for this spot. It covers the United States.'&&await P.locator('#now').isHidden()&&await t(P,'place')=='Local Radar');
 await P.waitForTimeout(700);await P.evaluate(()=>map.setView([44.31,-69.78],8,{animate:false}));await drag(P,12,12);await P.click('#spot');await P.waitForFunction(()=>document.getElementById('place').textContent=='Augusta, ME');await loaded(P);
 ok('then a spot in Maine works and the message clears',await P.locator('#say').isHidden()&&await t(P,'temp')=='28°');
+await P.close();await C.close();
+
+// The narrowest phone: the spot button must not sit on the zoom buttons
+({C,W}=await fresh({viewport:{width:320,height:640}}));P=await tab(C);await P.evaluate(()=>map.setView([44.31,-69.78],8,{animate:false}));await drag(P,12,12);
+{const a=await P.locator('#spot').boundingBox(),b=await P.locator('.leaflet-control-zoom').boundingBox();
+ok('on a 320 wide phone the spot button is clear of the zoom buttons',!!a&&!!b&&(a.x+a.width+8<=b.x||a.y+a.height<=b.y||b.y+b.height<=a.y)&&a.x>=16);await over(P,'at 320')}
 await P.close();await C.close();
 
 // Weather service down on the very first try

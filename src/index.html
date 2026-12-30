@@ -5,7 +5,9 @@
 <meta name="description" content="Live radar and the forecast for where you are, from the National Weather Service.">
 <meta name="theme-color" content="#0e1416">
 <meta name="apple-mobile-web-app-title" content="Radar">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.weather.gov https://opengeo.ncep.noaa.gov; img-src 'self' data: https://basemap.nationalmap.gov https://opengeo.ncep.noaa.gov; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.weather.gov https://opengeo.ncep.noaa.gov; img-src 'self' data: https://basemap.nationalmap.gov https://opengeo.ncep.noaa.gov; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" href="./icon-192.png">
@@ -23,7 +25,7 @@
 <h2>See the radar where you are.</h2>
 <button type="button" class="big" id="start">Use my location</button>
 <p class="dim">Or drag the map to your town, zoom in, and tap "Weather for this spot".</p>
-<p class="dim">Your location is rounded to about half a mile and sent to the National Weather Service for your forecast. The part of the map you look at is sent to NOAA and USGS to draw the radar and the map. Nothing goes anywhere else.</p>
+<p class="dim">Your location is rounded to about half a mile and sent to the National Weather Service for your forecast. The part of the map you look at is sent to NOAA and USGS to draw the radar and the map. The app itself loads from GitHub. Nothing else is sent.</p>
 </section>
 <section id="now" hidden>
 <div class="temp"><span id="temp"></span><span id="nowIcon"></span></div>
