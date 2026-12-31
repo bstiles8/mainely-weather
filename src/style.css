@@ -22,8 +22,8 @@ button:active{transform:scale(.97)}
 #welcome h2{margin-top:10px}
 #welcome p+p{margin-top:8px}
 
-#now{padding:4px 0 6px}
-.temp{display:flex;align-items:center;gap:14px;font-size:84px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+#nowBox{padding:4px 0 6px}
+.temp{display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;font-size:clamp(56px,22vw,84px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .temp .i{width:56px;height:56px;stroke-width:1.8;color:var(--sea)}
 .sky{font-size:21px;font-weight:700;margin:6px 0 10px}
 .facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 6px}
@@ -69,7 +69,7 @@ button:active{transform:scale(.97)}
 .legend i{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#7087b3,#3fa0c8 18%,#1cc932 34%,#0b8f1a 48%,#f4e11c 60%,#f29a1d 72%,#e0211d 84%,#b4129a 94%,#f2f2f2)}
 
 .hours{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-.hour{flex:none;width:76px;background:var(--panel);border-radius:14px;padding:12px 4px;text-align:center;scroll-snap-align:start}
+.hour{flex:none;width:calc((100% - 32px)/4.5);background:var(--panel);border-radius:14px;padding:12px 4px;text-align:center;scroll-snap-align:start}
 .hour .t{font-size:15px;color:var(--dim)}
 .hour .i{width:28px;height:28px;margin:8px auto 6px;display:block;color:var(--sea)}
 .hour .d{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -78,7 +78,7 @@ button:active{transform:scale(.97)}
 
 .day{border-top:1px solid var(--line)}
 .day:last-child{border-bottom:1px solid var(--line)}
-.day summary{list-style:none;display:grid;grid-template-columns:28px 1fr auto;gap:4px 12px;align-items:center;min-height:64px;padding:10px 0;cursor:pointer}
+.day summary{list-style:none;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:64px;padding:10px 0;cursor:pointer}
 .day summary::-webkit-details-marker{display:none}
 .day .i{color:var(--sea);width:28px;height:28px}
 .day .name{font-weight:800}
@@ -90,8 +90,52 @@ button:active{transform:scale(.97)}
 .day .more p+p{margin-top:8px}
 .day .more b{font-weight:800}
 
+/* The cards added for wind, snow and rain, the water, tides and the sun share these pieces. */
+.lead{font-size:18px;font-weight:700;margin:0 0 10px}
+section>.dim{margin-top:8px}
+.hour .gap{height:42px}
+.hour .p.b{color:var(--ink);font-weight:700}
+#windHours .hour,#seaHours .hour{width:calc((100% - 24px)/3.5)}
+@media (max-width:359px){.hour{width:calc((100% - 24px)/3.5)}#windHours .hour,#seaHours .hour{width:calc((100% - 16px)/2.5)}}
+.row{display:flex;align-items:baseline;gap:12px;min-height:48px;padding:10px 0;border-top:1px solid var(--line)}
+.row span{color:var(--dim)}
+.row b{font-weight:800;font-variant-numeric:tabular-nums;margin-left:auto;text-align:right}
+.row .grow{flex:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.rows:not(:empty){border-bottom:1px solid var(--line)}
+.pairs{margin:8px 0 0;border-bottom:1px solid var(--line)}
+.pairs div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.pairs dt{color:var(--dim)}
+.pairs dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.words{font-size:16px;margin-top:6px}
+.words p+p{margin-top:8px}
+.words b{font-weight:800}
+.seg{display:flex;gap:4px;margin:4px 0 0;padding:4px;border-radius:14px;background:var(--panel)}
+.seg button{flex:1;min-height:48px;border-radius:10px;background:none;font-weight:800;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--sea);color:var(--on)}
+.plain{display:block;width:100%;min-height:56px;border-radius:14px;background:var(--raise);font-weight:800;margin:14px 0 0}
+#editBtn{margin-top:28px}
+#places{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch}
+.chip2{flex:none;min-width:48px;min-height:48px;padding:0 18px;border-radius:24px;background:var(--raise);font-weight:700;white-space:nowrap}
+.chip2[aria-pressed=true]{background:var(--ink);color:var(--on)}
+.chip2.add{background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--dim)}
+.link{display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800}
+.link:last-child{border-bottom:1px solid var(--line)}
+.link small,.erow small{display:block;color:var(--dim);font-size:15px;font-weight:500}
+.link .i{color:var(--sea)}
+.grow{flex:1;min-width:0}
+.erow{display:flex;align-items:center;gap:8px;min-height:68px;padding:8px 0;border-top:1px solid var(--line)}
+.erow .grow{font-weight:800;overflow-wrap:anywhere}
+.round.sm{width:48px;height:48px}
+.round.sm.sure{width:auto;padding:0 16px;border-radius:24px;background:var(--red);color:var(--on);font-weight:800}
+button:disabled{opacity:.3;cursor:default}
+.sw{flex:none;width:64px;height:48px;border-radius:24px;background:var(--raise);font-weight:800;color:var(--dim)}
+.sw[aria-checked=true]{background:var(--sea);color:var(--on)}
+.erow input{flex:1;min-width:0;height:52px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;padding:0 12px}
+#edit{margin-top:8px}
+
 #install{margin-top:22px}
 footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:14px}
 footer p+p{margin-top:8px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}button:active,.spot:active{transform:none}.spot:active{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce) and (max-width:359px){.spot:active{transform:none}}
