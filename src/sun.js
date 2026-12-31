@@ -1,4 +1,4 @@
-// Sun and moon math for Local Radar. Formulas follow NOAA's solar calculator and Jean Meeus's
+// Sun and moon math for Mainely Weather. Formulas follow NOAA's solar calculator and Jean Meeus's
 // "Astronomical Algorithms" (the standard textbook). All times are UTC milliseconds.
 
 // Degrees-to-radians helpers, so the formulas below can be written in degrees like the textbook.

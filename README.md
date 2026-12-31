@@ -1,4 +1,4 @@
-# Local Radar
+# Mainely Weather
 
 A weather app for the phone, made of cards you can turn on or off and put in your own order. It opens to where you are and shows:
 

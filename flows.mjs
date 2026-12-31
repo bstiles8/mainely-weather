@@ -104,7 +104,7 @@ const sunMin=s=>{const m=/^(\d+):(\d\d) ([AP])M$/.exec(s);return m?(+m[1]%12+(m[
 // First open, location allowed
 let {C,W}=await fresh({geolocation:BATH,permissions:['geolocation']}),P=await tab(C);
 ok('first open asks before using the location',await P.locator('#welcome').isVisible()&&await P.locator('#start').isVisible()&&await P.locator('#nowBox').isHidden()&&await P.locator('#refresh').isHidden());
-ok('named Local Radar',await P.title()=='Local Radar'&&await t(P,'place')=='Local Radar');
+ok('named Mainely Weather',await P.title()=='Mainely Weather'&&await t(P,'place')=='Mainely Weather');
 ok('nothing is asked of the weather service or the tide service before the tap',!W.seen.some(u=>/api\.weather\.gov|tidesandcurrents/.test(u)));
 await radar(P);ok('radar draws before any location is given',await P.evaluate(()=>R.set.length==8&&R.set.every(f=>f.ready)));
 await over(P,'on the first screen');await snap(P);
@@ -325,7 +325,7 @@ await P.close();await C.close();
 ok('refused location is explained with another way in',/^(Your phone is not sharing its location with this page|Could not find your location)/.test(await t(P,'say'))&&(await t(P,'say')).endsWith('drag the map to your town, zoom in, and tap "Weather for this spot".')&&await P.locator('#welcome').isVisible());
 await drag(P,-40,0);ok('zoomed far out there is no spot button',await P.locator('#spot').isHidden());
 await P.evaluate(()=>map.setView([45.5,-73.6],7,{animate:false}));await drag(P,12,12);await P.click('#spot');await P.waitForFunction(()=>document.getElementById('say').textContent.includes('no forecast'));
-ok('a spot outside the country says there is no forecast there',await t(P,'say')=='The National Weather Service has no forecast for this spot. It covers the United States.'&&await P.locator('#nowBox').isHidden()&&await t(P,'place')=='Local Radar');
+ok('a spot outside the country says there is no forecast there',await t(P,'say')=='The National Weather Service has no forecast for this spot. It covers the United States.'&&await P.locator('#nowBox').isHidden()&&await t(P,'place')=='Mainely Weather');
 await P.waitForTimeout(700);await P.evaluate(()=>map.setView([44.31,-69.78],8,{animate:false}));await drag(P,12,12);await P.click('#spot');await P.waitForFunction(()=>document.getElementById('place').textContent=='Augusta, ME');await loaded(P);
 ok('then a spot in Maine works and the message clears',await P.locator('#say').isHidden()&&await t(P,'temp')=='28°');
 await P.close();await C.close();

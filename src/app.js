@@ -1,5 +1,5 @@
 'use strict';
-// Local Radar. Forecast, conditions, warnings, wind, seas, snow and rain come from the National Weather Service,
+// Mainely Weather. Forecast, conditions, warnings, wind, seas, snow and rain come from the National Weather Service,
 // tide times and radar pictures from NOAA, and the map from USGS. Sunrise, sunset and the moon are worked out on the phone (sun.js).
 // Nothing else is contacted. The last forecast is kept on the phone so it opens with no signal.
 const API='https://api.weather.gov',TIDE='https://api.tidesandcurrents.noaa.gov',H=36e5,WMS='https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows',KEY='radar:v1';
@@ -142,7 +142,7 @@ function tideNear(s){let best=null;for(const t of TIDES){if(Math.abs(t[2]-s.lat)
 // High and low tides from half a day back to three days ahead, so the last and next ones are both known.
 async function tideFor(spot){const st=tideNear(spot);if(!st)return null;
   const b=new Date(Date.now()-14*H).toISOString(),begin=b.slice(0,10).replace(/-/g,'')+' '+b.slice(11,16);
-  const d=await get(`${TIDE}/api/prod/datagetter?product=predictions&application=LocalRadar&datum=MLLW&interval=hilo&time_zone=gmt&units=english&format=json&station=${st.id}&range=86&begin_date=${encodeURIComponent(begin)}`);
+  const d=await get(`${TIDE}/api/prod/datagetter?product=predictions&application=MainelyWeather&datum=MLLW&interval=hilo&time_zone=gmt&units=english&format=json&station=${st.id}&range=86&begin_date=${encodeURIComponent(begin)}`);
   if(!Array.isArray(d.predictions))throw Error('tides');
   return{...st,ev:d.predictions.map(p=>({t:Date.parse(String(p.t).replace(' ','T')+':00Z'),v:parseFloat(p.v),hi:p.type==='H'})).filter(e=>e.t&&num(e.v))}}
 
@@ -418,7 +418,7 @@ function render(){
   const stack=$('cards');S.cards.forEach((id,i)=>{const e=boxOf(id);if(stack.children[i]!==e)stack.insertBefore(e,stack.children[i]||null)});
   const radarOn=on('radar')||!spot;has.radar=true;if($('radarBox').hidden===radarOn){$('radarBox').hidden=!radarOn;if(radarOn){map.invalidateSize();radarRefresh()}}
   drawPlaces(pl);
-  $('place').textContent=pl?pl.name:'Local Radar';
+  $('place').textContent=pl?pl.name:'Mainely Weather';
   // The forecast is as old as its older half.
   const at=!wx?0:wx.water?Math.max(on('sea')&&wx.sea?wx.sea.textAt:0,wx.gridAt):Math.min(wx.hoursAt||wx.partsAt,wx.partsAt||wx.hoursAt),upd=at?'Updated '+when(at):busy?'Getting the forecast':'';
   if($('updated').textContent!==upd)$('updated').textContent=upd;

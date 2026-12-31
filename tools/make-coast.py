@@ -24,7 +24,7 @@ def get(url):
     time.sleep(.35)
     return json.loads(subprocess.check_output([
         'curl', '-fsS', '--max-time', '35', '--retry', '1', '-A',
-        'local-radar-check (bstiles8.github.io)', url]))
+        'mainely-weather-check (bstiles8.github.io)', url]))
 
 
 def candidates(geometry):

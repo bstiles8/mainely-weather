@@ -1,6 +1,6 @@
 {
-  "name": "Local Radar",
-  "short_name": "Radar",
+  "name": "Mainely Weather",
+  "short_name": "Mainely Wx",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
