@@ -49,7 +49,12 @@ The app is written to `site/`.
 ## Credits
 
 - Leaflet 1.9.4, BSD 2-Clause License, (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade, https://leafletjs.com
-- Lucide icons, ISC License, https://lucide.dev
+- Lucide icons, ISC License, with some icons from Feather under the MIT License, https://lucide.dev
 - Atkinson Hyperlegible Next, SIL Open Font License 1.1, Braille Institute of America, https://www.brailleinstitute.org/freefont/
+- Barlow Condensed, SIL Open Font License 1.1, The Barlow Project Authors, https://github.com/jpt/barlow
+- Archivo Black, SIL Open Font License 1.1, The Archivo Black Project Authors, https://github.com/Omnibus-Type/ArchivoBlack
+- The lighthouse, lobster boat and moose prints and the app icon are original artwork made for this app.
+
+The full license texts ship with the app in `licenses.txt`.
 
 The app's own code has no open-source license.

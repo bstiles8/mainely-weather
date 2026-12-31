@@ -1,5 +1,5 @@
 // Stores the app's files on the phone so it opens with no signal. build.sh stamps a new name on every build, which is what makes a phone pick up a new version.
-const CACHE='radar-__BUILD__',FILES=['./','./index.html','./style.css','./app.js','./icons.js','./sun.js','./coast.js','./leaflet.js','./leaflet.css','./font.woff2','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const CACHE='radar-__BUILD__',FILES=['./','./index.html','./style.css','./app.js','./icons.js','./sun.js','./coast.js','./leaflet.js','./leaflet.css','./font.woff2','./head.woff2','./num.woff2','./rockland.webp','./downeast.webp','./woods.webp','./mark.png','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 // Each file is asked for under the new name so the host cannot hand back a copy from the build before.
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>Promise.all(FILES.map(f=>fetch(f+'?'+CACHE,{cache:'reload'}).then(r=>{if(!r.ok)throw Error(f);return c.put(f,r)})))).then(()=>self.skipWaiting())));
 // Other apps on the same address keep their own stored files.

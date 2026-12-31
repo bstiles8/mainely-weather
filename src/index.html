@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mainely Weather</title>
 <meta name="description" content="Radar, forecast, wind, snow, seas, tides and sun for where you are, from the National Weather Service and NOAA.">
-<meta name="theme-color" content="#0e1416">
+<meta name="theme-color" content="#0a2524">
 <meta name="apple-mobile-web-app-title" content="Mainely Wx">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="referrer" content="no-referrer">
@@ -15,11 +15,12 @@
 <link rel="stylesheet" href="./style.css"></head>
 <body>
 <header>
-<div class="where"><h1 id="place">Mainely Weather</h1><p class="dim" id="updated" role="status"></p></div>
+<p class="brand"><img src="./mark.png" alt="" width="40" height="40"><span>Mainely <b>Weather</b></span></p>
 <button type="button" class="round" id="refresh" aria-label="Get the latest weather" hidden></button>
 <button type="button" class="round" id="locate" aria-label="Use my location"></button>
 </header>
 <main>
+<div class="where"><h1 id="place" class="sr">Mainely Weather</h1><p class="dim" id="updated" role="status"></p></div>
 <p class="note" id="say" role="status" hidden></p>
 <nav id="places" aria-label="Saved places" hidden></nav>
 <section id="welcome" hidden>
@@ -31,13 +32,15 @@
 <div id="alerts"></div>
 <div id="cards">
 <section id="nowBox" hidden>
-<div class="temp"><span id="temp"></span><span id="nowIcon"></span></div>
-<p class="sky" id="sky"></p>
+<div class="art rockland"><div class="safe">
+<p class="num" id="temp"></p>
+<p class="sky"><span id="nowIcon"></span><span id="sky"></span></p>
+</div></div>
 <p class="lead" id="brief" hidden></p>
 <dl class="facts" id="facts"></dl>
 <p class="dim" id="nowSrc"></p>
 </section>
-<section id="radarBox">
+<section id="radarBox"><h2 id="radarHead" hidden>Radar</h2>
 <div class="mapwrap">
 <div id="map" role="application" aria-label="Radar map"></div>
 <div id="cross" hidden></div>
@@ -64,9 +67,13 @@
 <p class="dim" id="windSrc"></p>
 </section>
 <section id="daysBox" hidden><h2>The week</h2><div id="days"></div></section>
-<section id="seaBox" hidden><h2>On the water</h2>
+<section id="seaBox" hidden>
+<div class="art downeast"><div class="safe">
+<h2>On the water</h2>
+<div id="seaArt" aria-hidden="true"><p class="num" id="seaBig"></p><p class="l1" id="seaPer"></p><p class="l2" id="seaWind"></p></div>
+</div></div>
 <p class="dim" id="seaName"></p>
-<p class="lead" id="seaNow"></p>
+<p class="sr" id="seaNow"></p>
 <div class="hours" id="seaHours" tabindex="0" role="list" aria-label="Seas and wind, next 24 hours"></div>
 <div class="words" id="seaText"></div>
 <button type="button" class="plain" id="seaNext" hidden>Switch to other nearby waters</button>
@@ -78,11 +85,15 @@
 <div class="rows" id="tideRows"></div>
 <p class="dim" id="tideSrc"></p>
 </section>
-<section id="sunBox" hidden><h2>Sun and moon</h2>
+<section id="sunBox" hidden>
+<div class="art woods"><div class="safe">
+<h2 id="sunHead">Sun and moon</h2>
+<p class="num" id="sunBig"></p><p class="l1" id="sunLab"></p><p class="l2" id="sunLen"></p>
+</div></div>
 <p class="dim" id="sunDay"></p>
 <dl class="pairs" id="sunRows"></dl>
 </section>
-<section id="linksBox" hidden><h2>Maine links</h2><div id="links"></div></section>
+<section id="linksBox" hidden><h2>Before you head out</h2><div id="links"></div></section>
 </div>
 <button type="button" class="plain" id="editBtn">Customize</button>
 <section id="edit" hidden>
