@@ -11,7 +11,7 @@ const num=v=>typeof v==='number'&&isFinite(v);
 
 // ---------- cards ----------
 // The page is a stack of cards. Which ones are on, and their order, are kept on the phone.
-const CARDS=[['now','Right now'],['radar','Radar'],['hours','Next 12 hours'],['wet','Snow and rain'],['wind','Wind'],['days','The week'],['sea','On the water'],['tide','Tides'],['sun','Sun and moon'],['links','Maine links']];
+const CARDS=[['now','Right now'],['radar','Radar'],['hours','Next 12 hours'],['wet','Snow and rain'],['wind','Wind'],['days','The week'],['sea','On the water'],['tide','Tides'],['sun','Sun and moon'],['links','Before you head out']];
 const on=id=>!S.off.includes(id);
 
 // ---------- what is kept on the phone ----------
@@ -226,7 +226,8 @@ function status(wx){
 // ---------- drawing the page ----------
 const open={alerts:new Set(),days:new Set()};
 function keep(box,set){box.querySelectorAll('details').forEach(d=>d.open?set.add(d.dataset.k):set.delete(d.dataset.k))}
-function fact(dl,k,v){const d=el('div');d.append(el('dt','',k),el('dd','',v));dl.append(d)}
+// One reading with its name. A picture goes in front when one is given, and a long reading takes the full width.
+function fact(dl,k,v,ic){const d=el('div',ic&&v.length>14?'wide':'');if(ic)d.innerHTML=icon(ic);d.append(el('dt','',k),el('dd','',v));dl.append(d)}
 // A day is its daytime half and the night after it. A night already under way stands alone at the top.
 function dayRows(parts,now){
   const rows=[];
@@ -250,7 +251,7 @@ function waiting(id,can,what,lead,...rest){
   for(const r of rest)$(r).textContent=''}
 // A row of hour columns that keeps its sideways scroll when redrawn.
 function strip(box,cols){const left=box.scrollLeft;box.textContent='';
-  for(const c of cols){const e=el('div','hour');e.setAttribute('role','listitem');e.setAttribute('aria-label',c.say);
+  for(const c of cols){const e=el('div',c.lines[0].t==='Now'?'hour cur':'hour');e.setAttribute('role','listitem');e.setAttribute('aria-label',c.say);
     for(const x of c.lines){if(x.arrow!=null)e.insertAdjacentHTML('beforeend',`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(${(Math.round(x.arrow)+180)%360} 12 12)">${ICONS['arrow-up']}</g></svg>`);else e.append(el('div',x.c,x.t))}
     box.append(e)}
   box.scrollLeft=left}
@@ -325,6 +326,12 @@ function drawSea(wx,pl,now){
   const ft=h=>h<.5?'under 1 ft':Math.round(h)+' ft',seas=r=>num(r.h)?`seas ${ft(r.h)}${num(r.p)&&r.p>=1?` at ${Math.round(r.p)} seconds`:''}`:'',wind=r=>num(r.w)?'wind '+windText(r.w,r.g,r.d,true):'';
   $('seaNow').hidden=!rows.length;
   if(rows.length){const a=rows[0],t=[seas(a),wind(a)].filter(Boolean).join(', ');$('seaNow').textContent=`${a.t<=now?'This hour':whenH(a.t)}: ${t[0].toUpperCase()+t.slice(1)}.`}
+  // The print carries this hour's seas and wind in big type; the sentence above says the same to a screen reader.
+  $('seaArt').hidden=!rows.length;
+  if(rows.length){const a=rows[0],big=$('seaBig');big.hidden=!num(a.h);
+    if(num(a.h)){big.textContent=a.h<.5?'<1':Math.round(a.h);big.append(el('small','',' ft'))}
+    $('seaPer').textContent=[a.t>now?whenH(a.t):'',num(a.h)&&num(a.p)&&a.p>=1?Math.round(a.p)+' sec period':''].filter(Boolean).join(', ');
+    $('seaWind').textContent=num(a.w)?windText(a.w,a.g,a.d,true):''}
   $('seaHours').hidden=!rows.length;
   strip($('seaHours'),rows.map((r,i)=>{const label=i===0&&r.t<=now?'Now':hourOf(r.t),k=v=>Math.round(v*.868976);
     return{say:`${label}, ${[seas(r),wind(r)].filter(Boolean).join(', ')}`,lines:[{c:'t',t:label},{c:'d',t:num(r.h)?(r.h<.5?'<1':Math.round(r.h))+' ft':''},{c:'p',t:num(r.p)&&r.p>=1?Math.round(r.p)+' sec':''},num(r.w)&&num(r.d)&&k(r.w)>=1?{arrow:r.d}:{c:'gap',t:''},{c:'p b',t:num(r.w)?(k(r.w)<1?'calm':`${compass(r.d)} ${k(r.w)} kt`):''},{c:'p',t:num(r.g)&&k(r.g)>k(r.w)?'gust '+k(r.g):''}]}}));
@@ -358,31 +365,41 @@ function tzMin(t){try{const p={};for(const x of fmt({hourCycle:'h23',year:'numer
   return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(t/6e4)*6e4)/6e4)}catch(e){return-new Date(t).getTimezoneOffset()}}
 function drawSun(spot,now){
   if(!show('sun',!!spot))return;
-  let s=sunTimes(spot.lat,spot.lon,now,tzMin(now)),tom=false;
-  if(now>(s.dusk||s.set||Infinity)){tom=true;const z=tzMin(now),noon=now-(((Math.floor(now/6e4)+z)%1440+1440)%1440-720)*6e4+24*H;s=sunTimes(spot.lat,spot.lon,noon,tzMin(noon))}
+  const z=tzMin(now),noon=now-(((Math.floor(now/6e4)+z)%1440+1440)%1440-720)*6e4,day=d=>sunTimes(spot.lat,spot.lon,noon+d*24*H,tzMin(noon+d*24*H));
+  let s=sunTimes(spot.lat,spot.lon,now,z),tom=false;
+  if(now>(s.dusk||s.set||Infinity)){tom=true;s=day(1)}
   const dl=$('sunRows'),at=t=>t?clock(t):'none',m=moonPhase(now),len=s.rise&&s.set?Math.round((s.set-s.rise)/6e4):null;
   $('sunDay').textContent=tom?'Tomorrow':'Today';dl.textContent='';
   fact(dl,'First light',at(s.dawn));fact(dl,'Sunrise',at(s.rise));fact(dl,'Sunset',at(s.set));fact(dl,'Last light',at(s.dusk));
   if(len!=null)fact(dl,'Daylight',`${Math.floor(len/60)} hr ${len%60} min`);
-  fact(dl,tom?'Moon tonight':'Moon',`${m.name}, ${Math.round(m.lit*100)}% lit`)}
+  fact(dl,tom?'Moon tonight':'Moon',`${m.name}, ${Math.round(m.lit*100)}% lit`);
+  // The print shows whichever comes next, first light or last light. The days either side are looked at too,
+  // because far north a summer sunset can fall after midnight.
+  const ev=[];
+  for(const d of[-1,0,1]){const x=day(d);ev.push([x.dawn||x.rise,x.dawn?'First light':'Sunrise'],[x.dusk||x.set,x.dusk?'Last light':'Sunset'])}
+  const nx=ev.filter(e=>e[0]>now).sort((a,b)=>a[0]-b[0])[0],[hm,ap]=nx?clock(nx[0]).split(/\s/):[''],big=$('sunBig');
+  big.textContent=hm;if(ap)big.append(el('small','',' '+ap));
+  $('sunLab').textContent=nx?nx[1]+(dayKey(nx[0])===dayKey(now)?'':' tomorrow'):'No sunrise or sunset today';
+  $('sunLen').textContent=len!=null?`${Math.floor(len/60)} hr ${len%60} min of daylight`:'';
+  $('sunHead').textContent=tideNear(spot)?'Sun and moon':'In the woods'}
 
 // Pages Maine people check that have no feed an app can read. Each was opened and checked on December 30, 2026.
 const LINKS=[
-  ['Snowfall forecast by town','National Weather Service, Gray','https://www.weather.gov/gyx/winter','GYX'],
-  ['Snowfall forecast by town','National Weather Service, Caribou','https://www.weather.gov/car/winter','CAR'],
-  ['Buoys: waves, wind, water temperature','NERACOOS Mariners\' Dashboard','https://mariners.neracoos.org/'],
-  ['Portland buoy','NOAA buoy 44007','https://www.ndbc.noaa.gov/station_page.php?station=44007'],
-  ['Road conditions','New England 511','https://newengland511.org/region/Maine'],
-  ['Snow on the ground','NOAA snow depth reports','https://www.nohrsc.noaa.gov/nsa/reports.html?region=Northeast&var=snowdepth'],
-  ['Fishing report and ice safety','Maine Inland Fisheries & Wildlife','https://www1.maine.gov/ifw/fishing-boating/fishing/fishing-report.html'],
-  ['Snowmobile trail reports','Maine Snowmobile Association','https://www.mainesnowmobileassociation.com/trail-conditions/'],
-  ['Higher summits forecast','Mount Washington Observatory','https://mountwashington.org/weather/higher-summits-forecast/'],
-  ['River levels','USGS water dashboard','https://dashboard.waterdata.usgs.gov/app/nwd/en/?aoi=state-me']];
+  ['Snowfall forecast by town','National Weather Service, Gray','https://www.weather.gov/gyx/winter','GYX','cloud-snow'],
+  ['Snowfall forecast by town','National Weather Service, Caribou','https://www.weather.gov/car/winter','CAR','cloud-snow'],
+  ['Buoys: waves, wind, water temperature','NERACOOS Mariners\' Dashboard','https://mariners.neracoos.org/','','life-buoy'],
+  ['Portland buoy','NOAA buoy 44007','https://www.ndbc.noaa.gov/station_page.php?station=44007','','anchor'],
+  ['Road conditions','New England 511','https://newengland511.org/region/Maine','','car'],
+  ['Snow on the ground','NOAA snow depth reports','https://www.nohrsc.noaa.gov/nsa/reports.html?region=Northeast&var=snowdepth','','snowflake'],
+  ['Fishing report and ice safety','Maine Inland Fisheries & Wildlife','https://www1.maine.gov/ifw/fishing-boating/fishing/fishing-report.html','','fish'],
+  ['Snowmobile trail reports','Maine Snowmobile Association','https://www.mainesnowmobileassociation.com/trail-conditions/','','tree-pine'],
+  ['Higher summits forecast','Mount Washington Observatory','https://mountwashington.org/weather/higher-summits-forecast/','','mountain-snow'],
+  ['River levels','USGS water dashboard','https://dashboard.waterdata.usgs.gov/app/nwd/en/?aoi=state-me','','waves']];
 function drawLinks(pl){
   if(!show('links',!!(pl&&pl.state==='ME')))return;
   const box=$('links');if(box.dataset.cwa===pl.cwa)return;box.dataset.cwa=pl.cwa;box.textContent='';
   for(const l of LINKS){if(l[3]&&l[3]!==(pl.cwa==='CAR'?'CAR':'GYX'))continue;
-    const a=el('a','link');a.href=l[2];a.target='_blank';a.rel='noopener noreferrer';const t=el('span','grow',l[0]);t.append(el('small','',l[1]));a.append(t);a.insertAdjacentHTML('beforeend',icon('external-link'));box.append(a)}}
+    const a=el('a','link');a.href=l[2];a.target='_blank';a.rel='noopener noreferrer';a.innerHTML=icon(l[4]);const t=el('span','grow',l[0]);t.append(el('small','',l[1]));a.append(t);a.insertAdjacentHTML('beforeend',icon('external-link'));box.append(a)}}
 
 // Saved places sit in a row under the name. The one on screen is marked; a spot that is not saved yet gets a "Save this place" button.
 function drawPlaces(pl){
@@ -411,6 +428,14 @@ function drawEdit(focus){
     row.append(inp,rm);pb.append(row)});
   if(focus){const f=$('edit').querySelector(`[data-k="${focus}"]`)||$(focus);if(f)f.focus()}}
 
+// Words on a print sit in its open sky. When they do not fit there, even a size down, or the screen is very narrow,
+// the print gives them a plain panel of their own so nothing is ever written over the picture.
+function fit(){for(const a of document.querySelectorAll('.art')){const s=a.firstElementChild,over=()=>s.scrollHeight>s.clientHeight+1||s.scrollWidth>s.clientWidth+1;
+  a.classList.remove('tight','split');if(!a.offsetParent)continue;
+  if(innerWidth<360||over()&&(a.classList.add('tight'),over())){a.classList.remove('tight');a.classList.add('split')}}}
+addEventListener('resize',fit);if(document.fonts)document.fonts.addEventListener('loadingdone',fit);
+for(const[id,ic]of[['radar','radar'],['hours','clock'],['wet','cloud-snow'],['wind','wind'],['days','calendar-days'],['tide','waves'],['links','signpost']])boxOf(id).querySelector('h2').insertAdjacentHTML('afterbegin',icon(ic));
+
 function render(){
   const spot=S.spot,key=spot&&keyOf(spot),pl=here(),wx=S.wx&&S.wx.key===key?S.wx:null,now=Date.now();
   $('welcome').hidden=!!spot;$('refresh').hidden=!spot;
@@ -418,7 +443,7 @@ function render(){
   const stack=$('cards');S.cards.forEach((id,i)=>{const e=boxOf(id);if(stack.children[i]!==e)stack.insertBefore(e,stack.children[i]||null)});
   const radarOn=on('radar')||!spot;has.radar=true;if($('radarBox').hidden===radarOn){$('radarBox').hidden=!radarOn;if(radarOn){map.invalidateSize();radarRefresh()}}
   drawPlaces(pl);
-  $('place').textContent=pl?pl.name:'Mainely Weather';
+  $('place').textContent=pl?pl.name:'Mainely Weather';$('place').className=pl?'':'sr';$('radarHead').hidden=!spot;
   // The forecast is as old as its older half.
   const at=!wx?0:wx.water?Math.max(on('sea')&&wx.sea?wx.sea.textAt:0,wx.gridAt):Math.min(wx.hoursAt||wx.partsAt,wx.partsAt||wx.hoursAt),upd=at?'Updated '+when(at):busy?'Getting the forecast':'';
   if($('updated').textContent!==upd)$('updated').textContent=upd;
@@ -430,15 +455,15 @@ function render(){
     $('temp').textContent=num(temp)?deg(temp):'';$('nowIcon').innerHTML=icon(iconFor(sky,cur?cur.day:true));$('sky').textContent=sky;
     dl.textContent='';
     if(obs){
-      if(num(obs.feels)&&Math.round(obs.feels)!==Math.round(obs.temp))fact(dl,'Feels like',deg(obs.feels));
-      if(num(obs.mph))fact(dl,'Wind',spd(obs.mph)<1?'Calm':`${obs.dir} ${spd(obs.mph)} ${unit()}${num(obs.gust)?`, gusts ${spd(obs.gust)}`:''}`.trim());
-      if(num(obs.hum))fact(dl,'Humidity',Math.round(obs.hum)+'%');
-      if(num(obs.dew))fact(dl,'Dew point',deg(obs.dew));
+      if(num(obs.feels)&&Math.round(obs.feels)!==Math.round(obs.temp))fact(dl,'Feels like',deg(obs.feels),'thermometer');
+      if(num(obs.mph))fact(dl,'Wind',spd(obs.mph)<1?'Calm':`${obs.dir} ${spd(obs.mph)} ${unit()}${num(obs.gust)?`, gusts ${spd(obs.gust)}`:''}`.trim(),'wind');
+      if(num(obs.hum))fact(dl,'Humidity',Math.round(obs.hum)+'%','droplets');
+      if(num(obs.dew))fact(dl,'Dew point',deg(obs.dew),'thermometer');
       // The barometer in inches and millibars. Under 1 millibar in three hours is called steady, over 3.5 fast.
-      if(num(obs.mb)){const d=obs.trend,a=Math.abs(d);fact(dl,'Barometer',`${(obs.mb/33.8639).toFixed(2)} in, ${Math.round(obs.mb)} mb${num(d)?', '+(a<1?'steady':(d>0?'rising':'falling')+(a>3.5?' fast':'')):''}`)}
-      if(num(obs.vis))fact(dl,'Visibility',obs.vis>=9.5?'10 miles or more':obs.vis<1?`${obs.vis.toFixed(obs.vis<.25?2:1).replace(/^0/,'')} mile`:Math.round(obs.vis)+(Math.round(obs.vis)===1?' mile':' miles'))}
-    else if(cur.wind)fact(dl,'Wind',cur.wind);
-    if(cur&&cur.pop>0)fact(dl,'Rain or snow chance',cur.pop+'%');
+      if(num(obs.mb)){const d=obs.trend,a=Math.abs(d);fact(dl,'Barometer',`${(obs.mb/33.8639).toFixed(2)} in, ${Math.round(obs.mb)} mb${num(d)?', '+(a<1?'steady':(d>0?'rising':'falling')+(a>3.5?' fast':'')):''}`,'gauge')}
+      if(num(obs.vis))fact(dl,'Visibility',obs.vis>=9.5?'10 miles or more':obs.vis<1?`${obs.vis.toFixed(obs.vis<.25?2:1).replace(/^0/,'')} mile`:Math.round(obs.vis)+(Math.round(obs.vis)===1?' mile':' miles'),'eye')}
+    else if(cur.wind)fact(dl,'Wind',cur.wind,'wind');
+    if(cur&&cur.pop>0)fact(dl,'Rain or snow chance',cur.pop+'%','cloud-rain');
     $('nowSrc').textContent=obs?`Measured at ${obs.name||'the nearest station'}, ${when(obs.t)}`:Date.parse(cur.t)<=now?'Forecast for this hour':'Forecast for '+hourOf(cur.t)}
 
   // Warnings for the spot, then those for the waters shown on the "On the water" card, each once.
@@ -446,8 +471,8 @@ function render(){
   brief(wx,hrs,now);
 
   show('hours',hrs.length);const hb=$('hours'),left=hb.scrollLeft;hb.textContent='';
-  hrs.slice(0,12).forEach((h,i)=>{const c=el('div','hour');c.setAttribute('role','listitem');
-    const label=i===0&&Date.parse(h.t)<=now?'Now':hourOf(h.t);c.append(el('div','t',label));c.insertAdjacentHTML('beforeend',icon(iconFor(h.short,h.day)));
+  hrs.slice(0,12).forEach((h,i)=>{const label=i===0&&Date.parse(h.t)<=now?'Now':hourOf(h.t),c=el('div',label==='Now'?'hour cur':'hour');c.setAttribute('role','listitem');
+    c.append(el('div','t',label));c.insertAdjacentHTML('beforeend',icon(iconFor(h.short,h.day)));
     c.append(el('div','d',num(h.temp)?deg(h.temp):''),el('div','p'+(h.pop>=30?' wet':''),h.pop>0?h.pop+'%':''));
     c.setAttribute('aria-label',`${label}, ${num(h.temp)?Math.round(h.temp)+' degrees':''}, ${h.short}${h.pop>0?', '+h.pop+' percent chance of rain or snow':''}`);
     hb.append(c)});hb.scrollLeft=left;
@@ -465,6 +490,7 @@ function render(){
     d.append(s,m);db.append(d)}
 
   drawWind(wx,now);drawWet(wx,hrs,now);drawSea(wx,pl,now);drawTide(wx,now);drawSun(spot,now);drawLinks(pl);
+  fit();
 }
 
 // ---------- the map and the radar loop ----------

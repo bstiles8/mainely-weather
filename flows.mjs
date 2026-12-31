@@ -92,6 +92,10 @@ const tab=async(C,to=url)=>{const p=await C.newPage();p.setDefaultTimeout(6000);
 const t=async(p,id)=>sp(await p.locator('#'+id).innerText()),snap=async p=>{if(dir)fs.writeFileSync(`${dir}/${kind}-${String(++shots).padStart(2,'0')}.png`,await p.screenshot({fullPage:true}))};
 const flat=s=>sp(s).replace(/\s+/g,' ').trim(),texts=async(p,sel)=>(await p.locator(sel).allInnerTexts()).map(flat),vis=(p,id)=>p.locator('#'+id).isVisible(),pnow=p=>p.evaluate(()=>Date.now());
 const over=async(p,n)=>ok('no sideways scroll '+n,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+// Words on a print stay in its open sky: inside the box at the upper left, or on a plain panel of their own above the picture.
+const prints=p=>p.evaluate(()=>{fit();return[...document.querySelectorAll('.art')].filter(a=>a.offsetParent).map(a=>{const s=a.firstElementChild,A=a.getBoundingClientRect(),B=s.getBoundingClientRect(),split=a.classList.contains('split');
+  const fits=s.scrollWidth<=s.clientWidth+1&&s.scrollHeight<=s.clientHeight+1&&(split?B.bottom<=A.bottom-A.width/2+1:B.right<=A.left+A.width*.45&&B.bottom<=A.top+A.height*(a.classList.contains('woods')?.64:.58));
+  return a.classList[1]+(split?' split':'')+(fits?'':' OVER')}).join(', ')});
 const loaded=p=>p.waitForFunction(()=>!document.getElementById('nowBox').hidden&&!document.getElementById('refresh').classList.contains('busy'));
 const again=async p=>{await p.click('#refresh');await p.waitForFunction(()=>!document.getElementById('refresh').classList.contains('busy'))};
 const radar=p=>p.waitForFunction(()=>R.set.length&&R.set.every(f=>f.done)&&!R.next);
@@ -157,6 +161,7 @@ ok('the sea card on land is for the nearest waters',await t(P,'seaName')=='Casco
 ok('the sea card shows the marine wording',flat(await t(P,'seaText'))=='Today: NW winds 10 to 15 kt. Seas 2 to 4 ft. Tonight: N winds 5 to 10 kt. Seas 1 to 3 ft.');
 ok('a line under the sky says the strong gusts and when snow is likely: '+await t(P,'brief'),await t(P,'brief')==`Gusts to 35 mph around ${hr(h0+5*H)}. Snow is likely from ${hr(h0+2*H)} until about ${hr(h0+5*H)}.`);
 ok('on land there are no hour-by-hour seas, and the tip and "Switch to other nearby waters" show',await P.locator('#seaHours').isHidden()&&await P.locator('#seaNow').isHidden()&&await t(P,'seaNext')=='Switch to other nearby waters'&&await vis(P,'seaTip'));
+ok('the prints hold their words in the sky, and on land the boat print has only its name: '+await prints(P),await prints(P)=='rockland, downeast, woods'&&await P.locator('#seaArt').isHidden()&&flat(await t(P,'seaBox')).toLowerCase().startsWith('on the water casco bay'));
 ok('the sea card says who wrote it and when: '+await t(P,'seaSrc'),await t(P,'seaSrc')==`National Weather Service marine forecast, issued ${clk(Math.floor((now-2*H)/6e4)*6e4)}. Not for navigation.`);
 const ev=tideEv(PIN).filter(e=>e.t>now).slice(0,6),ft=v=>(Math.round(v*10)/10||0).toFixed(1)+' ft';
 ok('tides: next tide in a sentence: '+await t(P,'tideNow'),await t(P,'tideNow')==`Falling. Low tide at ${clk(ev[0].t)}, 0.0 ft.`);
@@ -170,6 +175,10 @@ let worst=0;for(const[k,v]of[['First light',s.dawn],['Sunrise',s.rise],['Sunset'
 ok(`sun: today's times match the sun math and the Naval Observatory within 1 minute (worst ${worst})`,await t(P,'sunDay')=='Today'&&worst<=1);
 {const m=moonPhase(now),pc=Math.round(m.lit*100);// USNO: 51% lit at noon 2026-12-30, last quarter 13:59 UT that day
 ok('sun: daylight length and the moon are there: '+await sunRow(P,'Daylight')+' / '+await sunRow(P,'Moon'),/^8 hr 5[67] min$/.test(await sunRow(P,'Daylight'))&&await sunRow(P,'Moon')==`Last quarter, ${pc}% lit`&&Math.abs(pc-51)<=2)}
+{const lab=await t(P,'sunLab'),head=await P.locator('#sunHead').textContent();
+ok(`the moose print shows what comes next: ${flat(await t(P,'sunBig'))} ${lab}`,/^(First|Last) light( tomorrow)?$/.test(lab)&&flat(await t(P,'sunBig'))==await sunRow(P,lab.replace(' tomorrow',''))&&/^8 hr 5[67] min of daylight$/.test(await t(P,'sunLen'))&&head=='Sun and moon')}
+await P.evaluate(()=>{document.getElementById('sky').textContent='Thunderstorms and Heavy Rain and Fog/Mist';document.getElementById('temp').textContent='-12°'});
+ok('a long sky reading moves to its own panel instead of covering the lighthouse: '+await prints(P),(await prints(P)).startsWith('rockland split,'));await P.evaluate(()=>render());
 const ln=await P.locator('#links a.link').evaluateAll(a=>a.map(x=>[x.href,x.target,x.rel]));
 ok('Maine links are shown in Maine, Gray office for Bath, opened outside the app',await vis(P,'linksBox')&&ln.length==9&&ln.some(l=>l[0]=='https://www.weather.gov/gyx/winter')&&!ln.some(l=>l[0].includes('/car/'))&&ln.every(l=>l[1]=='_blank'&&/noopener/.test(l[2])));
 // Barometer wording from the readings over the last three hours
@@ -305,12 +314,13 @@ await over(P,'with eight saved places');await P.close();await C.close();
 ({C,W}=await fresh({geolocation:{latitude:45.46,longitude:-69.59},permissions:['geolocation']}));P=await tab(C);await P.click('#start');await loaded(P);
 ok('inland with no tide station within 30 miles the tide card is hidden and none is asked for',await t(P,'place')=='Greenville, ME'&&await P.locator('#tideBox').isHidden()&&!W.seen.some(u=>u.includes('tidesandcurrents')));
 ok('far from the coast there is no sea card',await P.locator('#seaBox').isHidden()&&!W.seen.some(u=>u.includes('/zones/forecast/')));
+ok('away from tide water the sun card is headed "In the woods"',await P.locator('#sunHead').textContent()=='In the woods'&&await prints(P)=='rockland, woods');
 ok('Maine links use the Caribou office for northern Maine',await vis(P,'linksBox')&&(await P.locator('#links a.link').evaluateAll(a=>a.map(x=>x.href))).includes('https://www.weather.gov/car/winter'));
 await go(P,44.48,-73.21,'Burlington, VT');
 ok('outside Maine the Maine links are hidden',await P.locator('#linksBox').isHidden());
 await P.click('#editBtn');
 {const rows=await texts(P,'#editCards .erow .grow');
-ok('Customize explains a card with nothing to show: '+rows.filter(r=>/Nothing|Maine/.test(r)).join(' / '),rows.includes('Tides Nothing for this place')&&rows.includes('On the water Nothing for this place')&&rows.includes('Maine links Shows for places in Maine')&&rows.includes('Wind'))}
+ok('Customize explains a card with nothing to show: '+rows.filter(r=>/Nothing|Maine/.test(r)).join(' / '),rows.includes('Tides Nothing for this place')&&rows.includes('On the water Nothing for this place')&&rows.includes('Before you head out Shows for places in Maine')&&rows.includes('Wind'))}
 await P.close();await C.close();
 
 // At night: the week starts with tonight and the sun card shows tomorrow
@@ -349,6 +359,7 @@ ok('a spot on the water is named for the water, with the reading and warnings, a
 ok('its sea card is its own waters, with seas and wind hour by hour from its own numbers: '+await t(P,'seaNow'),await t(P,'seaName')=='Casco Bay'&&await t(P,'seaNow')=='This hour: Seas 4 ft at 7 seconds, wind SSW 15 kt, gusts 20.'&&asked.some(u=>u.endsWith('/gridpoints/GYX/90,60')));
 const sc=await texts(P,'#seaHours .hour');
 ok('24 hours of seas: '+sc[0]+' / '+sc[3],sc.length==24&&sc[0]=='Now 4 ft 7 sec SSW 15 kt gust 20'&&sc[3]==hr(Math.floor(now/H)*H+3*H)+' <1 ft 7 sec SSW 15 kt gust 20');
+ok('the boat print shows this hour in big type: '+flat(await t(P,'seaArt')),flat(await t(P,'seaArt'))=='4 ft 7 sec period SSW 15 kt, gusts 20'&&/rockland, downeast, woods/.test(await prints(P)));
 ok('"Other waters nearby" and the tip are hidden there',await P.locator('#seaNext').isHidden()&&await P.locator('#seaTip').isHidden()&&(await t(P,'seaSrc')).includes('The hour-by-hour seas and wind are for this spot.'));
 ok('its tides come from the nearest station to it',(await t(P,'tideSrc')).startsWith('NOAA predictions for Fort Popham, Hunniwell Point, ME, about 4 miles away.'))}
 await go(P,43.9106,-69.8206,'Bath, ME');
@@ -375,6 +386,7 @@ ok('the good parts are kept and the rest dropped',await P.evaluate(()=>{const wa
   localStorage.setItem('radar:v1',was);return o[0]&&o[0].grid===null&&o[0].tide===null&&o[0].sea===null&&o[1]===null&&o[2]===null})&&await P.evaluate(()=>S.cards[0]=='sun'&&S.cards.length==10&&!S.off.length&&S.spots.length==1&&S.spots[0].name=='Kept'&&S.kt===false&&S.sea==''));
 {const up=[];for(const id of ALL)if(!await vis(P,id+'Box'))up.push(id);ok('and every card shows once the new forecast is in'+(up.length?', missing: '+up.join(' '):''),!up.length)}
 await over(P,'at 320 with every card');
+ok('on a narrow phone every print puts its words on a plain panel: '+await prints(P),await prints(P)=='woods split, rockland split, downeast split'||/^(\w+ split(, |$)){3}/.test(await prints(P)));
 await P.click('#editBtn');
 {const small=await P.evaluate(()=>[...document.querySelectorAll('button:not([hidden]),.leaflet-bar a,summary,a.link,input')].filter(e=>e.offsetParent&&e.type!=='range').map(e=>{const r=e.getBoundingClientRect();return r.height<48||r.width<48?(e.id||e.dataset.k||e.getAttribute('aria-label')||e.textContent.trim().slice(0,20))+' '+Math.round(r.width)+'x'+Math.round(r.height):''}).filter(Boolean));
 ok('buttons, links, switches and name boxes are big enough for cold hands'+(small.length?': too small: '+small.join(', '):''),!small.length)}
